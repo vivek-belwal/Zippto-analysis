@@ -1,0 +1,13 @@
+Data Quality Check,Count
+Raw order rows,340249
+Duplicate rows removed,3702
+Rows after deduplication,336547
+UTC timestamp rows,102224
+legacy_pos rows,102224
+app rows,238025
+City values corrected,102359
+Test orders excluded,900
+Cancelled orders excluded,8661
+Delivered orders after cleaning,316981
+Refund rows after deduplication,10005
+Linked refund rows,10005
