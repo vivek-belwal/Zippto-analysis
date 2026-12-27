@@ -395,8 +395,7 @@ def reset_filters():
 
 
 def on_since_launch_change():
-    labels = WEEK_OPTIONS_LAUNCH if st.session_state.get("since_launch", True) else WEEK_OPTIONS_ALL
-    st.session_state["week_range"] = (labels[0], labels[-1])
+    st.session_state.pop("week_range", None)
 
 
 with st.sidebar:
@@ -404,11 +403,7 @@ with st.sidebar:
 
     since_launch_only = st.toggle(
         "Since Launch Only (W9–W16)",
-        value=True if "since_launch" not in st.session_state else st.session_state["since_launch"],
-        key="since_launch",
-        on_change=on_since_launch_change,
-    ) if "since_launch" not in st.session_state else st.toggle(
-        "Since Launch Only (W9–W16)",
+        value=True,
         key="since_launch",
         on_change=on_since_launch_change,
     )
@@ -416,22 +411,14 @@ with st.sidebar:
     selected_cities = st.multiselect(
         "City",
         options=ALL_CITIES,
-        default=ALL_CITIES if "city_filter" not in st.session_state else None,
-        key="city_filter",
-    ) if "city_filter" not in st.session_state else st.multiselect(
-        "City",
-        options=ALL_CITIES,
+        default=ALL_CITIES,
         key="city_filter",
     )
 
     selected_bands = st.multiselect(
         "Hour Band",
         options=ALL_BANDS,
-        default=ALL_BANDS if "band_filter" not in st.session_state else None,
-        key="band_filter",
-    ) if "band_filter" not in st.session_state else st.multiselect(
-        "Hour Band",
-        options=ALL_BANDS,
+        default=ALL_BANDS,
         key="band_filter",
     )
 
@@ -443,41 +430,26 @@ with st.sidebar:
         or raw_range[0] not in avail_week_labels
         or raw_range[1] not in avail_week_labels
     ):
-        if "week_range" in st.session_state:
-            st.session_state["week_range"] = (avail_week_labels[0], avail_week_labels[-1])
+        st.session_state.pop("week_range", None)
 
-    if "week_range" not in st.session_state:
-        week_start_lbl, week_end_lbl = st.select_slider(
-            "Week Range",
-            options=avail_week_labels,
-            value=(avail_week_labels[0], avail_week_labels[-1]),
-            key="week_range",
-        )
-    else:
-        week_start_lbl, week_end_lbl = st.select_slider(
-            "Week Range",
-            options=avail_week_labels,
-            key="week_range",
-        )
+    week_start_lbl, week_end_lbl = st.select_slider(
+        "Week Range",
+        options=avail_week_labels,
+        value=(avail_week_labels[0], avail_week_labels[-1]),
+        key="week_range",
+    )
     if avail_week_labels.index(week_start_lbl) > avail_week_labels.index(week_end_lbl):
         week_start_lbl, week_end_lbl = week_end_lbl, week_start_lbl
     w_start = LABEL_TO_WEEK_NUM[week_start_lbl]
     w_end = LABEL_TO_WEEK_NUM[week_end_lbl]
     selected_weeks = list(range(w_start, w_end + 1))
 
-    if "exp_filter" not in st.session_state:
-        exp_group = st.radio(
-            "Experiment Group",
-            options=["All", "free_delivery", "control"],
-            index=0,
-            key="exp_filter",
-        )
-    else:
-        exp_group = st.radio(
-            "Experiment Group",
-            options=["All", "free_delivery", "control"],
-            key="exp_filter",
-        )
+    exp_group = st.radio(
+        "Experiment Group",
+        options=["All", "free_delivery", "control"],
+        index=0,
+        key="exp_filter",
+    )
 
     st.button("Reset Filters", on_click=reset_filters, width="content")
 
@@ -1067,6 +1039,9 @@ def summarize_drilldown(df_sub: pd.DataFrame, group_cols: list[str]) -> pd.DataF
 
 
 def style_drilldown_table(df_table: pd.DataFrame):
+    if df_table.empty or "Margin / Order" not in df_table.columns:
+        return df_table
+
     def color_margin(val):
         if pd.isna(val):
             return ""
@@ -1144,8 +1119,11 @@ with st.container(border=True):
         band_tbl = sort_drilldown(
             summarize_drilldown(sub_band, ["city", "hour_band"]), sort_option
         )
-        band_tbl = band_tbl.rename(columns={"city": "City", "hour_band": "Hour Band"})
-        st.dataframe(style_drilldown_table(band_tbl), width="stretch", hide_index=True)
+        if band_tbl.empty:
+            st.info("No matching orders for the selected City.")
+        else:
+            band_tbl = band_tbl.rename(columns={"city": "City", "hour_band": "Hour Band"})
+            st.dataframe(style_drilldown_table(band_tbl), width="stretch", hide_index=True)
 
     with tab_store:
         s_col1, s_col2, s_col3 = st.columns([1.2, 1.4, 2.4])
@@ -1177,15 +1155,18 @@ with st.container(border=True):
             summarize_drilldown(sub_store, ["city", "store_id", "hour_band"]),
             sort_option,
         )
-        store_tbl = store_tbl.rename(
-            columns={"city": "City", "store_id": "Store ID", "hour_band": "Hour Band"}
-        )
-        st.dataframe(
-            style_drilldown_table(store_tbl),
-            width="stretch",
-            hide_index=True,
-            height=240,
-        )
+        if store_tbl.empty:
+            st.info("No matching orders for the selected City and Hour Band.")
+        else:
+            store_tbl = store_tbl.rename(
+                columns={"city": "City", "store_id": "Store ID", "hour_band": "Hour Band"}
+            )
+            st.dataframe(
+                style_drilldown_table(store_tbl),
+                width="stretch",
+                hide_index=True,
+                height=240,
+            )
 
     with tab_orders:
         o_col1, o_col2 = st.columns([1.5, 3.5])
