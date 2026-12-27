@@ -264,11 +264,9 @@ Through this project, I gained practical experience in:
 
 **Vivek Belwal**
 
-B.Tech – Data Science
+GitHub: [Your GitHub Profile](https://github.com/vivek-belwal)
 
-GitHub: [Your GitHub Profile](YOUR_GITHUB_PROFILE_URL)
-
-LinkedIn: [Your LinkedIn Profile](YOUR_LINKEDIN_PROFILE_URL)
+LinkedIn: [Your LinkedIn Profile](www.linkedin.com/in/vivek-belwal-7201a13a7)
 
 ---
 
