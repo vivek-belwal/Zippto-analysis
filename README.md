@@ -260,7 +260,7 @@ Through this project, I gained practical experience in:
 - Power BI dashboard development.
 - Translating analytical results into business recommendations.
 
-## Author
+## Author👤
 
 **Vivek Belwal**
 
